@@ -44,6 +44,15 @@ inputs:
     description: Comma-separated repository-relative paths this run covers. Empty means the whole repository.
     required: false
     default: ''
+  blocking:
+    description: >-
+      Who fails the pull request on your organisation's pull-request policy. `scanner` (default):
+      this step does, as every earlier version did. `visiblaze-check`: this step only reports the
+      policy's verdict, and the Visiblaze check on the pull request decides. Set it only together
+      with the Visiblaze verdict step (the workflow Visiblaze generates does both), so the policy is
+      never left with nobody enforcing it.
+    required: false
+    default: scanner
   fail-on:
     description: Fail the step when a finding is at or above this severity (critical|high|medium|low). Empty never fails on findings.
     required: false
@@ -161,6 +170,7 @@ runs:
         IN_PATH: ${{ inputs.path }}
         IN_SCOPE: ${{ inputs.scope }}
         IN_FAIL_ON: ${{ inputs.fail-on }}
+        IN_BLOCKING: ${{ inputs.blocking }}
         IN_FAIL_ON_NEW: ${{ inputs.fail-on-new }}
         IN_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
         IN_DRY_RUN: ${{ inputs.dry-run }}
@@ -415,6 +425,8 @@ runs:
         )
         [ -n "${IN_SCOPE}" ] && ARGS+=(-scope "${IN_SCOPE}")
         [ -n "${IN_FAIL_ON}" ] && ARGS+=(-fail-on "${IN_FAIL_ON}")
+        # Only the non-default value is passed: a scanner older than the flag rejects it.
+        [ "${IN_BLOCKING:-scanner}" = "visiblaze-check" ] && ARGS+=(-blocking visiblaze-check)
         [ -n "${IN_FAIL_ON_NEW:-}" ] && ARGS+=(-fail-on-new "${IN_FAIL_ON_NEW:-}")
         # A real output contract, not a declared one.
         #
