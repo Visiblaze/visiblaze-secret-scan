@@ -14,7 +14,7 @@ permissions:
   id-token: write        # required — the scanner mints its own short-lived token
 
 steps:
-  - uses: actions/checkout@v4
+  - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
   - uses: Visiblaze/visiblaze-secret-scan@<commit-sha>
     with:
       tenant: your-tenant-id
@@ -63,7 +63,7 @@ nothing.
 | Input | Default | Meaning |
 |---|---|---|
 | `tenant` | *required* | Your Visiblaze tenant id. |
-| `api-url` | *required* | The credential ingest endpoint. Must be https and on the allowlist in `pins.env`. |
+| `api-url` | release default, if any | The endpoint your Visiblaze console shows: the origin (`https://host`) or a full Visiblaze ingest URL; the action appends its route. Must be https and on the allowlist in `pins.env`. Required while the release has no default (`DEFAULT_API_ORIGIN` in `pins.env`). |
 | `repo-key` | from context | `<provider>#<external_id>`. |
 | `path` | `.` | Directory to scan. Must resolve inside the checkout. |
 | `scope` | whole repo | Comma-separated paths this run covers. |
@@ -119,13 +119,13 @@ from a real upload, which `complete` cannot.
       id-token: write
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: Visiblaze/visiblaze-secret-scan@<commit-sha>
         with:
           tenant: your-tenant-id
           api-url: https://<your-visiblaze-ingest-endpoint>/v1/code/secrets
           sarif-output: visiblaze-secrets.sarif
-      - uses: github/codeql-action/upload-sarif@v3
+      - uses: github/codeql-action/upload-sarif@9418214df1f2c4b8128c770156c409013b07d6b9 # v3.39.3
         if: always()
         with:
           sarif_file: visiblaze-secrets.sarif
