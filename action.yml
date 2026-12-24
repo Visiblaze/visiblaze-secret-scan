@@ -139,6 +139,9 @@ outputs:
   lines-truncated:
     description: Lines too long to scan whole. Non-zero means part of the repository was not examined.
     value: ${{ steps.scan.outputs.lines_truncated }}
+  files-unread:
+    description: Files not checked although a credential could be in them - over the size limit, an archive, or not readable. The run log names them.
+    value: ${{ steps.scan.outputs.files_unread }}
   ignored:
     description: >-
       Findings the repository excepted in .visiblaze/secrets-ignore.yml. They are still reported and

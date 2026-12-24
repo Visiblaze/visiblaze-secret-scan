@@ -427,6 +427,10 @@ if [ -f "$SUMMARY" ]; then
         echo ""
         echo "> $(sv lines_truncated) line(s) were too long to scan whole, so part of the repository was not examined."
       fi
+      if [ "$(sv files_unread)" != "" ] && [ "$(sv files_unread)" != "0" ]; then
+        echo ""
+        echo "> $(sv files_unread) file(s) were not checked (over the size limit, an archive, or not readable). The run log names them."
+      fi
     } >> "$GITHUB_STEP_SUMMARY"
   fi
 else
@@ -479,6 +483,11 @@ if [ "$rc" -eq 2 ]; then
   fi
   exit 2
 fi
+# Exit 3 is a wrong option: the gate you configured was never applied, and only a change to the
+# workflow fixes it. That fails the job whatever fail-on-error says.
+if [ "$rc" -eq 3 ]; then
+  fatal "the scanner refused an option — the run log names it. Check fail-on and fail-on-new: use critical, high, medium or low"
+fi
 if [ "$rc" -ne 0 ]; then
   # No `policy` is written here, deliberately, and visiblaze-sast does the same: the scan
   # did not reach a verdict, so there is no verdict to report. An absent output reads as an
@@ -489,7 +498,7 @@ echo "status=complete" >> "$GITHUB_OUTPUT"
 echo "delivery-status=${DELIVERY}" >> "$GITHUB_OUTPUT"
 # rc 0 with a threshold set means the threshold was evaluated and not met. It cannot mean
 # "the threshold was junk and was ignored": the scanner refuses an unrecognised -fail-on
-# with exit 1, so `fail-on: severe` never reaches this line.
+# with exit 3, so `fail-on: severe` never reaches this line.
 #
 # fail-on-new is the same policy measured against the merge base, and it counts as applied
 # only when the scanner could classify new versus existing. When it could not, the gate did
