@@ -93,6 +93,11 @@ or `fail-on-new` was set, evaluated and not met, `not-applied` means no threshol
 which case `blocking-skipped-reason` says why. A gate that could not run is never reported as a pass. It is **empty** when the scan
 never reached a verdict — read `status` first, because an empty string is not a pass.
 
+The job summary lists the findings: severity, kind, file and line, and whether each is new. The
+credential itself is never shown. If the scanner crashes, or the scan finishes and Visiblaze cannot be
+reached, the step says so and leaves `policy` empty; it is never reported as a policy failure.
+`fail-on-error: true` makes both of these fail the job.
+
 ### One warning about `status`
 
 The three Visiblaze actions do not agree on how to spell it, and **they never will**, because

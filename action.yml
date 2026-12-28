@@ -111,8 +111,8 @@ outputs:
       Where `status` says `complete` this says `sent`, or `dry-run` when nothing was uploaded —
       the distinction `status` cannot make.
 
-      On a policy failure (exit 2) the verdict is reached before the upload, so `sent` there means
-      the upload was attempted; the job log says whether Visiblaze accepted it.
+      `failed` also covers a scan that finished and whose upload Visiblaze did not accept, with or
+      without a policy failure; the job log and summary still have its findings.
     value: ${{ steps.scan.outputs.delivery-status }}
   policy:
     description: >-

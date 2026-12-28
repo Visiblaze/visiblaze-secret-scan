@@ -267,6 +267,13 @@ HELP_OUT="$("${WORK}/visiblaze-secret-scan" -h 2>&1 || true)"
 case "$HELP_OUT" in
   *-base-dir*) SUPPORTS_BASELINE="yes" ;;
 esac
+# The findings themselves, for the job summary: the annotations stop at ten and send the reader there.
+# The same release that writes the list also writes `verdict=` for exit 2 (see below).
+SUPPORTS_LIST=""
+FINDINGS_MD="${WORK}/findings.md"
+case "$HELP_OUT" in
+  *-findings-md*) SUPPORTS_LIST="yes"; ARGS+=(-findings-md "$FINDINGS_MD") ;;
+esac
 
 # Also in a dry run: the comparison is local and sends nothing.
 if [ -n "${BASE_SHA:-}" ] && [ -n "${SUPPORTS_BASELINE}" ]; then
@@ -431,6 +438,11 @@ if [ -f "$SUMMARY" ]; then
         echo ""
         echo "> $(sv files_unread) file(s) were not checked (over the size limit, an archive, or not readable). The run log names them."
       fi
+      if [ "$(sv folders_skipped)" != "" ] && [ "$(sv folders_skipped)" != "0" ]; then
+        echo ""
+        echo "> $(sv folders_skipped) folder(s) of installed packages or tool caches were not opened. The run log names them."
+      fi
+      if [ -s "$FINDINGS_MD" ]; then cat "$FINDINGS_MD"; fi
     } >> "$GITHUB_STEP_SUMMARY"
   fi
 else
@@ -448,14 +460,19 @@ fi
 # and therefore cannot move; this is the same fact in the vocabulary visiblaze-sast uses,
 # and it carries the dry-run/real distinction `complete` throws away.
 #
-# Honest about one limit: on exit 2 the scanner evaluates the policy even when the upload
-# failed, so `sent` here means "a real (non-dry) run reached the upload", not "the platform
-# acknowledged it". visiblaze-sast's `status` has always had the same imprecision on the
-# same path, and matching it beats inventing a fourth reading — the wrapper cannot tell
-# without scraping the scanner's log, which is the contract nobody declared.
+# On exit 2 the scanner evaluates the policy even when the upload failed. It then writes
+# `delivered=false` to the summary; a release that does not write it leaves `sent` meaning only
+# that the upload was reached.
 if [ "${DRY_RUN}" = "true" ]; then DELIVERY="dry-run"; else DELIVERY="sent"; fi
 # A fork pull request was scanned and gated here, and delivered nothing.
 if [ -n "${LOCAL_ONLY}" ]; then DELIVERY="failed"; fi
+if [ -f "$SUMMARY" ] && grep -q '^delivered=false$' "$SUMMARY"; then DELIVERY="failed"; fi
+
+# A Go program that dies in its runtime (out of memory) also exits with 2. That is no verdict on
+# your code, and must not read as one: a release that writes the verdict down is asked for it.
+if [ "$rc" -eq 2 ] && [ -n "${SUPPORTS_LIST}" ] && ! grep -qs '^verdict=policy-failed$' "$SUMMARY"; then
+  bail error "the scanner stopped before it reached a result (exit 2, no verdict). This is a fault of the scanner, not a finding in your code — the run log has the details"
+fi
 
 # Exit 2 is the scanner's policy verdict. That is YOUR result and it is reported as-is,
 # regardless of fail-on-error, which governs only whether OUR failures break your build.
@@ -487,6 +504,12 @@ fi
 # workflow fixes it. That fails the job whatever fail-on-error says.
 if [ "$rc" -eq 3 ]; then
   fatal "the scanner refused an option — the run log names it. Check fail-on and fail-on-new: use critical, high, medium or low"
+fi
+if [ "$rc" -eq 4 ]; then
+  bail error "the scanner crashed, so the code was not checked. This is a fault of the scanner, not a finding in your code — the run log has the details"
+fi
+if [ "$rc" -eq 5 ]; then
+  bail error "the scan finished, but its result was not delivered to Visiblaze, so the platform still shows the previous scan. The findings are in this job's log and summary"
 fi
 if [ "$rc" -ne 0 ]; then
   # No `policy` is written here, deliberately, and visiblaze-sast does the same: the scan
